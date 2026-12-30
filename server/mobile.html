@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Apex Bank — Powered by SentinelShield SDK</title>
+    <style>
+        :root {
+            --bg-dark: #07090e;
+            --app-bg: #0f141c;
+            --card-bg: #181f2a;
+            --border-color: #263040;
+            --primary-blue: #2563eb;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 400px;
+            background: var(--app-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+            position: relative;
+        }
+
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .bank-brand { font-size: 1.1rem; font-weight: 800; color: #fff; }
+        .bank-brand span { color: var(--primary-blue); }
+
+        .sdk-status-pill {
+            font-size: 0.65rem;
+            font-family: monospace;
+            background: rgba(37, 99, 235, 0.15);
+            color: var(--primary-blue);
+            border: 1px solid var(--primary-blue);
+            padding: 4px 8px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-dot { width: 6px; height: 6px; background: var(--accent-green); border-radius: 50%; }
+
+        .balance-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .balance-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+        .balance-amount { font-size: 1.6rem; font-weight: 800; color: #fff; margin-top: 4px; }
+
+        .form-label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px 14px;
+            background: #090d14;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            margin-bottom: 14px;
+        }
+
+        .form-input:focus, .form-select:focus { border-color: var(--primary-blue); }
+
+        .pin-field { letter-spacing: 12px; text-align: center; font-size: 1.3rem; font-weight: bold; }
+
+        .transfer-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary-blue);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .transfer-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .sdk-debug-drawer {
+            margin-top: 18px;
+            background: #090d14;
+            border: 1px dashed var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .sdk-debug-header { color: var(--primary-blue); font-weight: bold; margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .sdk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .sdk-val { color: #fff; font-weight: bold; }
+
+        .verdict-badge {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        .verdict-badge.ALLOW { display: block; background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .verdict-badge.STEP_UP_IRIS { display: block; background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+
+        /* OPTICAL IRIS MODAL */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(7, 9, 14, 0.96);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 9999;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 360px;
+            background: var(--card-bg);
+            border: 1px solid var(--accent-amber);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .camera-circle {
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            border: 3px solid var(--accent-amber);
+            overflow: hidden;
+            margin: 14px auto;
+            position: relative;
+            background: #000;
+        }
+
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .chroma-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.35; }
+
+        #irisConfirmButton {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent-amber);
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            transition: opacity 0.2s ease, background 0.2s ease;
+        }
+
+        #irisConfirmButton:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            background: #64748b;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <div class="app-header">
+            <div class="bank-brand">APEX <span>DIGITAL</span></div>
+            <div class="sdk-status-pill">
+                <div class="status-dot"></div>
+                SentinelSDK Session Active
+            </div>
+        </div>
+
+        <div class="balance-card">
+            <div class="balance-label">Available Balance</div>
+            <div class="balance-amount">₦1,450,000.00</div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Account Owner</label>
+            <input type="text" id="userId" class="form-input" value="owner_clinton">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Select Destination Bank</label>
+            <select class="form-select" id="bankSelect">
+                <option>Access Bank Nigeria</option>
+                <option>GTBank PLC</option>
+                <option>Kuda Microfinance Bank</option>
+                <option>Zenith Bank</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Transfer Amount (₦)</label>
+            <input type="number" id="amountInput" class="form-input" placeholder="e.g. 250000">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Authorization 4-Digit PIN</label>
+            <input type="password" id="pinInput" class="form-input pin-field" maxlength="4" placeholder="••••" autocomplete="off">
+        </div>
+
+        <button id="transferBtn" class="transfer-btn" onclick="handleBankingTransfer()">Complete Wire Transfer</button>
+
+        <div id="verdictBadge" class="verdict-badge"></div>
+
+        <!-- SDK DEBUG DRAWER -->
+        <div class="sdk-debug-drawer">
+            <div class="sdk-debug-header">
+                <span>[SENTINEL_SDK_6D]</span>
+                <span>HARVESTING</span>
+            </div>
+            <div class="sdk-grid">
+                <div>Tilt Pitch (β): <span id="sdkTilt" class="sdk-val">33.0°</span></div>
+                <div>Roll Angle (γ): <span id="sdkRoll" class="sdk-val">-4.0°</span></div>
+                <div>Amount Cadence: <span id="sdkAmtTiming" class="sdk-val">190.0 ms</span></div>
+                <div>PIN Flight/Dwell: <span id="sdkPinTiming" class="sdk-val">175.0 ms</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OPTICAL IRIS MODAL -->
+    <div id="irisModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="color: var(--accent-amber); margin-bottom: 6px;">STEP-UP MFA REQUIRED</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Unusual session motor dynamics detected. OpenCV & MediaPipe vision active.</p>
+
+            <div class="camera-circle">
+                <div id="chromaOverlay" class="chroma-overlay"></div>
+                <video id="webcam" autoplay playsinline muted></video>
+            </div>
+
+            <p id="livenessStatus" style="font-size: 0.75rem; font-family: monospace; color: #fff; margin-bottom: 14px;">
+                Align eyes inside camera frame...
+            </p>
+
+            <button id="irisConfirmButton" onclick="confirmIrisStepUp()" disabled>
+                Verify Liveness & Authorize
+            </button>
+        </div>
+    </div>
+
+    <!-- Hidden Canvas for Base64 Frame Capture -->
+    <canvas id="frameCanvas" style="display: none;"></canvas>
+
+    <script>
+        class SentinelShieldSDK {
+            constructor() {
+                this.currentTilt = 33.0;
+                this.currentRoll = -4.0;
+                this.amountFlight = []; this.amountDwell = [];
+                this.pinFlight = []; this.pinDwell = [];
+                this.lastAmtDown = 0; this.lastPinDown = 0;
+                this.stream = null;
+                this.isLivenessVerified = false;
+
+                this.initSensors();
+            }
+
+            initSensors() {
+                const handler = (e) => {
+                    if (e.beta !== null) {
+                        this.currentTilt = Math.abs(e.beta);
+                        this.currentRoll = e.gamma || 0.0;
+                        document.getElementById('sdkTilt').innerText = this.currentTilt.toFixed(1) + '°';
+                        document.getElementById('sdkRoll').innerText = this.currentRoll.toFixed(1) + '°';
+                    }
+                };
+
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    window.addEventListener('click', async () => {
+                        try {
+                            const res = await DeviceOrientationEvent.requestPermission();
+                            if (res === 'granted') {
+                                window.addEventListener('deviceorientation', handler);
+                            }
+                        } catch (e) {}
+                    }, { once: true });
+                } else {
+                    window.addEventListener('deviceorientation', handler);
+                }
+            }
+
+            attachSessionListeners(amountEl, pinEl) {
+                amountEl.addEventListener('keydown', () => {
+                    const now = performance.now();
+                    if (this.lastAmtDown > 0) this.amountFlight.push(now - this.lastAmtDown);
+                    this.lastAmtDown = now;
+                });
+                amountEl.addEventListener('keyup', () => {
+                    const now = performance.now();
+                    if (this.lastAmtDown > 0) this.amountDwell.push(now - this.lastAmtDown);
+                    this.updateUI();
+                });
+
+                pinEl.addEventListener('keydown', () => {
+                    const now = performance.now();
+                    if (this.lastPinDown > 0) this.pinFlight.push(now - this.lastPinDown);
+                    this.lastPinDown = now;
+                });
+                pinEl.addEventListener('keyup', () => {
+                    const now = performance.now();
+                    if (this.lastPinDown > 0) this.pinDwell.push(now - this.lastPinDown);
+                    this.updateUI();
+                });
+            }
+
+            avg(arr, fallback) {
+                return arr.length === 0 ? fallback : arr.reduce((a, b) => a + b, 0) / arr.length;
+            }
+
+            updateUI() {
+                const amtFlight = this.avg(this.amountFlight, 190.0);
+                const pinFlight = this.avg(this.pinFlight, 175.0);
+                document.getElementById('sdkAmtTiming').innerText = amtFlight.toFixed(1) + ' ms';
+                document.getElementById('sdkPinTiming').innerText = pinFlight.toFixed(1) + ' ms';
+            }
+
+            async evaluateSession(userId, amount) {
+                const payload = {
+                    client_app_id: "apex_bank_prod",
+                    device_fingerprint: "dev_phone_01",
+                    user_id: userId,
+                    transaction_details: {
+                        recipient_account: "0123456789",
+                        amount: parseFloat(amount) || 1000.0,
+                        currency: "NGN"
+                    },
+                    sdk_telemetry_vector: {
+                        tilt_pitch_deg: parseFloat(this.currentTilt.toFixed(1)),
+                        roll_deg: parseFloat(this.currentRoll.toFixed(1)),
+                        amount_flight_ms: parseFloat(this.avg(this.amountFlight, 190.0).toFixed(1)),
+                        amount_dwell_ms: parseFloat(this.avg(this.amountDwell, 88.0).toFixed(1)),
+                        pin_flight_ms: parseFloat(this.avg(this.pinFlight, 175.0).toFixed(1)),
+                        pin_dwell_ms: parseFloat(this.avg(this.pinDwell, 82.0).toFixed(1))
+                    }
+                };
+
+                const res = await fetch('/api/v1/telemetry/evaluate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                this.reset();
+                return await res.json();
+            }
+
+            reset() {
+                this.amountFlight = []; this.amountDwell = [];
+                this.pinFlight = []; this.pinDwell = [];
+                this.lastAmtDown = 0; this.lastPinDown = 0;
+            }
+
+            async launchOpticalIris() {
+                document.getElementById('irisModal').style.display = 'flex';
+                const confirmBtn = document.getElementById('irisConfirmButton');
+                confirmBtn.disabled = true;
+                this.isLivenessVerified = false;
+
+                try {
+                    this.stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: "user" }, 
+                        audio: false 
+                    });
+                    document.getElementById('webcam').srcObject = this.stream;
+                    this.startLiveCVAnalysis();
+                } catch (e) {
+                    document.getElementById('livenessStatus').innerText = "Camera permission denied.";
+                }
+            }
+
+            startLiveCVAnalysis() {
+                const colors = ['#2563eb', '#10b981', '#f59e0b', '#ef4444'];
+                let idx = 0;
+                const overlay = document.getElementById('chromaOverlay');
+
+                const interval = setInterval(async () => {
+                    overlay.style.backgroundColor = colors[idx % colors.length];
+                    idx++;
+
+                    const video = document.getElementById('webcam');
+                    const canvas = document.getElementById('frameCanvas');
+                    if (video.videoWidth > 0 && video.videoHeight > 0) {
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                        const base64Frame = canvas.toDataURL('image/jpeg', 0.6);
+
+                        try {
+                            const res = await fetch('/api/v1/telemetry/process-liveness', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    user_id: document.getElementById('userId').value.trim(),
+                                    base64_frame: base64Frame
+                                })
+                            });
+                            const data = await res.json();
+                            const analysis = data.liveness_analysis;
+                            
+                            if (analysis && analysis.is_live) {
+                                document.getElementById('livenessStatus').innerHTML = `● OpenCV Match: ${analysis.reason} (EAR: ${analysis.eye_aspect_ratio})`;
+                                document.getElementById('livenessStatus').style.color = "var(--accent-green)";
+                                
+                                this.isLivenessVerified = true;
+                                const confirmBtn = document.getElementById('irisConfirmButton');
+                                confirmBtn.disabled = false;
+                                confirmBtn.style.background = "var(--accent-green)";
+                                confirmBtn.style.color = "#000";
+                            } else if (analysis) {
+                                document.getElementById('livenessStatus').innerText = `Searching face mesh: ${analysis.reason}`;
+                                document.getElementById('livenessStatus').style.color = "var(--accent-amber)";
+                            }
+                        } catch (e) {}
+                    }
+
+                    if (idx > 15 || this.isLivenessVerified) {
+                        clearInterval(interval);
+                    }
+                }, 200);
+            }
+
+            async confirmIris(userId) {
+                const res = await fetch('/api/v1/telemetry/verify-iris', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        iris_verified: true
+                    })
+                });
+
+                if (this.stream) {
+                    this.stream.getTracks().forEach(t => t.stop());
+                }
+                document.getElementById('irisModal').style.display = 'none';
+                return await res.json();
+            }
+        }
+
+        const sdk = new SentinelShieldSDK();
+        sdk.attachSessionListeners(document.getElementById('amountInput'), document.getElementById('pinInput'));
+
+        async function handleBankingTransfer() {
+            const btn = document.getElementById('transferBtn');
+            const userId = document.getElementById('userId').value.trim();
+            const amount = document.getElementById('amountInput').value;
+
+            btn.disabled = true;
+            btn.innerText = "Evaluating Session via SentinelSDK...";
+
+            try {
+                const res = await sdk.evaluateSession(userId, amount);
+                const badge = document.getElementById('verdictBadge');
+
+                badge.className = 'verdict-badge ' + res.verdict;
+
+                if (res.verdict === 'STEP_UP_IRIS') {
+                    badge.innerHTML = `SDK VERDICT: STEP_UP_IRIS<br><span style="font-weight:normal; font-size:0.75rem;">Session Motor Anomaly ($D_M$: ${res.mahalanobis_distance})</span>`;
+                    sdk.launchOpticalIris();
+                } else {
+                    badge.innerHTML = `SDK VERDICT: ${res.verdict}<br><span style="font-weight:normal; font-size:0.75rem;">Biometric Score: ${res.biometric_confidence_score}% | Account Calibrated</span>`;
+                }
+            } catch (e) {
+                alert("Server Connection Error.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Complete Wire Transfer";
+            }
+        }
+
+        async function confirmIrisStepUp() {
+            const userId = document.getElementById('userId').value.trim();
+            try {
+                const res = await sdk.confirmIris(userId);
+                const badge = document.getElementById('verdictBadge');
+                badge.className = 'verdict-badge ALLOW';
+                badge.innerHTML = `SDK VERDICT: ${res.final_verdict}<br><span style="font-weight:normal; font-size:0.75rem;">Step-up OpenCV Iris Scan Confirmed</span>`;
+            } catch (error) {
+                document.getElementById('livenessStatus').innerText = "Verification error. Please retry.";
+            }
+        }
+    </script>
+</body>
+</html>

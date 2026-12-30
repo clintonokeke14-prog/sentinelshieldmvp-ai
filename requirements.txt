@@ -1,0 +1,6 @@
+fastapi>=0.141,<1
+uvicorn>=0.35,<1
+pydantic>=2.10,<3
+numpy>=2.0,<3
+opencv-python>=4.10,<6
+mediapipe>=1.0,<2
